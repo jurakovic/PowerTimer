@@ -1,81 +1,71 @@
 name: Build
 
+# Builds Power Timer, runs the tests and uploads PowerTimer.exe for pushes
+# to master that change the application, its tests or how they are built,
+# and when run from the Actions tab ("Run workflow", for any branch).
+#
+# The version of PowerTimer.exe is <next release>-build.<run number>, e.g.
+# 1.0.1-build.42: the version that the Publish workflow would release from
+# master next, marked as a pre-release of it. Releases are made with the
+# Publish workflow, see publish.yml.
 on:
   push:
-  pull_request:
+    branches: [master]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'publish.sh'
+      # Line endings of publish.sh on the Windows runner
+      - '.gitattributes'
+      - '.github/workflows/build.yml'
+      - '.github/actions/setup-lazarus/**'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: build-${{ github.ref }}
   cancel-in-progress: true
-
-env:
-  LAZARUS_VERSION: "4.8"
-  LAZARUS_INSTALLER: lazarus-4.8-fpc-3.2.2-win64.exe
-  LAZARUS_INSTALLER_SHA256: ed25ee171d55e23cf14e0633159fdd2325efba56e186f8ab817ad3bf97d267d7
-  LAZARUS_DIR: C:\lazarus
-  FPC_BIN_DIR: C:\lazarus\fpc\3.2.2\bin\x86_64-win64
 
 jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 30
 
+    defaults:
+      run:
+        shell: bash
+
     steps:
-      - name: Check out
-        uses: actions/checkout@v7
-
-      - name: Cache Lazarus installer
-        id: cache-lazarus
-        uses: actions/cache@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: ${{ runner.temp }}\lazarus-installer
-          key: ${{ env.LAZARUS_INSTALLER }}-${{ env.LAZARUS_INSTALLER_SHA256 }}
+          # The version is computed from the tags
+          fetch-depth: 0
 
-      - name: Download Lazarus
-        if: steps.cache-lazarus.outputs.cache-hit != 'true'
-        shell: pwsh
+      - name: Compute version
         run: |
-          $dir = Join-Path $env:RUNNER_TEMP 'lazarus-installer'
-          New-Item -ItemType Directory -Force $dir | Out-Null
-          $url = "https://downloads.sourceforge.net/project/lazarus/Lazarus%20Windows%2064%20bits/Lazarus%20$env:LAZARUS_VERSION/$env:LAZARUS_INSTALLER"
-          curl.exe --fail --silent --show-error --location --retry 5 --retry-delay 10 `
-            --output (Join-Path $dir $env:LAZARUS_INSTALLER) $url
+          if ! NEXT=$(./publish.sh version -p false); then
+            echo "$NEXT"
+            echo "::error::Could not compute the version"
+            exit 1
+          fi
+          echo "VERSION=$NEXT-build.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
-      - name: Install Lazarus
-        shell: pwsh
-        run: |
-          $installer = Join-Path $env:RUNNER_TEMP "lazarus-installer\$env:LAZARUS_INSTALLER"
-          $hash = (Get-FileHash -Algorithm SHA256 $installer).Hash
-          if ($hash -ne $env:LAZARUS_INSTALLER_SHA256) {
-            throw "Unexpected SHA-256 of $env:LAZARUS_INSTALLER`: $hash"
-          }
-          $setup = Start-Process -FilePath $installer -Wait -PassThru `
-            -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=$env:LAZARUS_DIR"
-          if ($setup.ExitCode -ne 0) { throw "Lazarus setup failed with exit code $($setup.ExitCode)" }
-          Add-Content -Path $env:GITHUB_PATH -Value $env:LAZARUS_DIR
-          Add-Content -Path $env:GITHUB_PATH -Value $env:FPC_BIN_DIR
+      - uses: ./.github/actions/setup-lazarus
 
-      - name: Show versions
-        run: |
-          lazbuild --version
-          fpc -iV
+      # Runs the tests and builds PowerTimer.exe with the version, the same
+      # way as releases are built
+      - name: Build and test
+        run: ./publish.sh build -v "$VERSION" -u true
 
-      - name: Build tests
-        run: lazbuild tests/PowerTimerTests.lpi
-
-      - name: Run tests
-        run: ./tests/bin/x86_64-win64/PowerTimerTests.exe
-
-      - name: Build Power Timer
-        run: lazbuild --build-mode=Release src/PowerTimer/PowerTimer.lpi
-
+      # The executable itself, not zipped; the artifact is named after it
       - name: Upload PowerTimer.exe
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: PowerTimer-win64
-          path: src/PowerTimer/bin/x86_64-win64/PowerTimer.exe
+          path: src/bin/x86_64-win64/PowerTimer.exe
+          archive: false
           if-no-files-found: error
+
+      - name: Summary
+        run: echo "### Power Timer $VERSION" >> "$GITHUB_STEP_SUMMARY"

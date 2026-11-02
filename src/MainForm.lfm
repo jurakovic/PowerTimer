@@ -111,19 +111,9 @@ object frmMain: TfrmMain
     Font.Name = 'Tahoma'
     Font.Style = [fsBold]
     ItemHeight = 16
-    ItemIndex = 0
-    Items.Strings = (
-      'Shutdown'
-      'Restart'
-      'Logoff'
-      'Lock'
-      'Sleep'
-      'Hibernate'
-    )
     ParentFont = False
     Style = csDropDownList
     TabOrder = 3
-    Text = 'Shutdown'
   end
   object btnStart: TButton
     Left = 362
@@ -150,6 +140,14 @@ object frmMain: TfrmMain
     ParentFont = False
     TabOrder = 5
     TabStop = False
+  end
+  object pnlFocusHolder: TPanel
+    Left = 0
+    Height = 0
+    Top = 0
+    Width = 0
+    BevelOuter = bvNone
+    TabOrder = 7
   end
   object tmrCountdown: TTimer
     Enabled = False
@@ -194,8 +192,6 @@ object frmMain: TfrmMain
       Top = 2
       Width = 178
       Caption = 'Remember window position'
-      Checked = True
-      State = cbChecked
       TabOrder = 0
     end
     object cbWarnZeroTime: TCheckBox
@@ -204,8 +200,6 @@ object frmMain: TfrmMain
       Top = 28
       Width = 219
       Caption = 'Warn me if countdown time is zero'
-      Checked = True
-      State = cbChecked
       TabOrder = 1
     end
     object cbMinimizeToTray: TCheckBox
@@ -214,8 +208,6 @@ object frmMain: TfrmMain
       Top = 54
       Width = 153
       Caption = 'Minimize to system tray'
-      Checked = True
-      State = cbChecked
       TabOrder = 2
     end
     object lblDefaultAction: TLabel
@@ -232,19 +224,9 @@ object frmMain: TfrmMain
       Top = 78
       Width = 117
       ItemHeight = 14
-      ItemIndex = 0
       OnChange = cbDefaultActionChange
-      Items.Strings = (
-        'Shutdown'
-        'Restart'
-        'Logoff'
-        'Lock'
-        'Sleep'
-        'Hibernate'
-      )
       Style = csDropDownList
       TabOrder = 3
-      Text = 'Shutdown'
     end
     object lblDefaultDelay: TLabel
       Left = 8

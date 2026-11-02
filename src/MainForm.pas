@@ -35,6 +35,7 @@ type
     miClose: TMenuItem;
     miShow: TMenuItem;
     pmTray: TPopupMenu;
+    pnlFocusHolder: TPanel;
     tmrCountdown: TTimer;
     trayIcon: TTrayIcon;
     procedure btnAboutClick(Sender: TObject);
@@ -87,12 +88,12 @@ var
 
 implementation
 
+uses
+  AppInfo, AboutForm;
+
 {$R *.lfm}
 
 const
-  AppTitle = 'Power Timer';
-  AppUrl = 'https://github.com/jurakovic/PowerTimer';
-
   // UTF-8 encoded U+25BC / U+25B2 for the options toggle button
   ArrowDown = #$E2#$96#$BC;
   ArrowUp = #$E2#$96#$B2;
@@ -108,6 +109,15 @@ var
 begin
   FClockMode := btnSetTime.Down;
   trayIcon.Icon.Assign(Application.Icon);
+  // Without an active control the form would focus the hour field. The
+  // empty, zero-size panel holds the focus instead, so nothing looks
+  // selected until the user clicks a control or presses Tab; it is no tab
+  // stop, so Tab goes on to the hour field.
+  ActiveControl := pnlFocusHolder;
+  // Filled from PowerActions so that ItemIndex always equals
+  // Ord(TPowerAction).
+  FillPowerActionList(cbAction.Items);
+  FillPowerActionList(cbDefaultAction.Items);
   Settings := LoadSettings;
   ApplySettings(Settings);
   RestoreWindowPosition(Settings);
@@ -203,8 +213,8 @@ begin
     btnOptions.Caption := ArrowDown;
     LastControl := btnOptions;
   end;
-  // Computed from the (already DPI scaled) controls instead of fixed
-  // window heights, so it also fits on high-DPI screens.
+  // Computed from the (already DPI scaled) controls, so it fits on high-DPI
+  // screens too.
   ClientHeight := LastControl.Top + LastControl.Height + Scale96ToForm(BottomMargin);
 end;
 
@@ -215,11 +225,7 @@ end;
 
 procedure TfrmMain.btnAboutClick(Sender: TObject);
 begin
-  MessageDlg('About ' + AppTitle,
-    AppTitle + LineEnding + LineEnding
-    + 'Shuts down, restarts, logs off, locks, suspends or hibernates the '
-    + 'computer after a countdown or at a set time.' + LineEnding + LineEnding
-    + AppUrl, mtInformation, [mbOK], 0);
+  ShowAbout(Self);
 end;
 
 procedure TfrmMain.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
