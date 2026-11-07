@@ -15,11 +15,11 @@ A small Windows tool that shuts down, restarts, logs off, locks, suspends (sleep
 
 ### Download
 
-Download `PowerTimer_<version>_win-x64.zip` from the [releases](https://github.com/jurakovic/PowerTimer/releases) and extract `PowerTimer.exe`, a single native executable with no runtime dependencies.
+Download `PowerTimer_v<version>_win-x64.zip` from the [releases](https://github.com/jurakovic/PowerTimer/releases) and extract `PowerTimer.exe`, a single native executable with no runtime dependencies.
 
 - Releases marked as pre-release are previews of the next version.
 - `checksums.txt` in each release has the SHA-256 checksum of the zip file.
-- Every run of the [Build](https://github.com/jurakovic/PowerTimer/actions/workflows/build.yml) workflow has `PowerTimer.exe` of that commit under *Artifacts*. Its version is the next release with the run number, e.g. `1.0.1-build.42`.
+- Every run of the [Build](https://github.com/jurakovic/PowerTimer/actions/workflows/build.yml) workflow has `PowerTimer.exe` of that commit under *Artifacts*, zipped like a release: `PowerTimer_v<version>_win-x64.zip`. Its version is the next release with the run number, e.g. `1.0.1-build.42`.
 
 ### Build
 
@@ -43,7 +43,7 @@ lazbuild tests/PowerTimerTests.lpi
 tests/bin/x86_64-win64/PowerTimerTests.exe
 ```
 
-The [Build](.github/workflows/build.yml) workflow builds Power Timer, runs the tests and uploads `PowerTimer.exe` for pushes to `master` that change the application or how it is built, and when run from the *Actions* tab (*Build* → *Run workflow*, for any branch).
+The [Build](.github/workflows/build.yml) workflow builds Power Timer, runs the tests and uploads `PowerTimer.exe`, zipped, for pushes to `master` that change the application or how it is built, and when run from the *Actions* tab (*Build* → *Run workflow*, for any branch).
 
 ### Release
 
@@ -53,4 +53,4 @@ Releases are made with the [Publish](.github/workflows/publish.yml) workflow (*A
 2. **Package** – zips `PowerTimer.exe` and writes `checksums.txt`
 3. **Release** – tags the built commit `v<version>` and creates the GitHub release
 
-The version is computed from the latest tag: `master` gives the next release (e.g. `1.0.1`), other branches the next preview (`1.0.1-preview.1`). `publish.sh` also runs locally in Git Bash, see `./publish.sh --help`.
+The version is computed from the latest tag of the current major version: `master` gives the next release (e.g. `1.0.1`), other branches the next preview (`1.0.1-preview.1`). While a preview is open, a *Bump Type* that doesn't pass it continues it (*patch*, the default, always does), and one that passes it starts a new version: *minor* after `1.0.1-preview.2` gives `1.1.0`, or `1.1.0-preview.1` from another branch. *Base Ver* picks an older major version instead, e.g. `1` for a fix of 1.x after 2.0.0. `publish.sh` also runs locally in Git Bash, see `./publish.sh --help`.
