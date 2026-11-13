@@ -12,8 +12,11 @@ uses
   Classes, TimerLogic, PowerActions;
 
 type
-  { Countdown waits for the entered duration, ClockTime until the entered
-    wall clock time. }
+  { Countdown waits for the entered duration, counting the ticks, so a
+    change of the clock doesn't change it. ClockTime waits until the clock
+    shows the entered time: it keeps that as a local date and time and
+    compares it with the time on every tick, so it follows a change of the
+    clock, e.g. to or from daylight saving time. }
   TCountdownMode = (cmCountdown, cmClockTime);
 
   TPowerActionEvent = procedure(AAction: TPowerAction) of object;
@@ -26,7 +29,8 @@ type
     FMode: TCountdownMode;
     FEntered: TTimeParts;
     FAction: TPowerAction;
-    FDeadline: QWord;
+    FDeadline: QWord; // Countdown mode, in ticks
+    FTarget: TDateTime; // ClockTime mode, local time
     FOnChange: TNotifyEvent;
     FOnRunAction: TPowerActionEvent;
     procedure DoChange;
@@ -36,7 +40,8 @@ type
       time and ATicks the tick count in milliseconds (GetTickCount64).
       Returns False and starts nothing when there is no time to wait, which
       is 00:00:00 in Countdown mode; the caller then decides whether to run
-      the action itself. }
+      the action itself. ClockTime mode always starts: a clock time always
+      has a next occurrence. }
     function Start(AMode: TCountdownMode; const AEntered: TTimeParts;
       AAction: TPowerAction; ANow: TDateTime; ATicks: QWord): Boolean;
     { Called regularly while running. When the time is up it stops,
@@ -72,20 +77,21 @@ function TCountdown.Start(AMode: TCountdownMode; const AEntered: TTimeParts;
 var
   DelayMs: Int64;
 begin
-  if AMode = cmClockTime then
-    DelayMs := MSecsUntilClockTime(ANow, AEntered)
-  else
+  if AMode = cmCountdown then
+  begin
     DelayMs := Int64(TimePartsToSeconds(AEntered)) * MSecsPerSecond;
-
-  Result := DelayMs > 0;
-  if not Result then
-    Exit;
+    if DelayMs <= 0 then
+      Exit(False);
+    FDeadline := ATicks + QWord(DelayMs);
+  end
+  else
+    FTarget := NextOccurrence(ANow, AEntered);
 
   FMode := AMode;
   FEntered := AEntered;
   FAction := AAction;
-  FDeadline := ATicks + QWord(DelayMs);
   FRunning := True;
+  Result := True;
   DoChange;
 end;
 
@@ -111,7 +117,10 @@ function TCountdown.RemainingSeconds(ANow: TDateTime; ATicks: QWord): Integer;
 begin
   if not FRunning then
     Exit(0);
-  Result := TimerLogic.RemainingSeconds(ATicks, FDeadline);
+  if FMode = cmClockTime then
+    Result := SecondsUntil(ANow, FTarget)
+  else
+    Result := TimerLogic.RemainingSeconds(ATicks, FDeadline);
 end;
 
 end.
