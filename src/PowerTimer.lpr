@@ -10,6 +10,7 @@ uses
   Forms,
   MainForm,
   AboutForm,
+  AccessKeyLabel,
   AppInfo,
   TimerLogic,
   TimeFields,
