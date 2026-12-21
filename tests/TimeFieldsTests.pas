@@ -16,6 +16,9 @@ type
     procedure ParseTimeField_ClampsToMax;
     procedure FormatTimeField_PadsToTwoDigits;
     procedure StepTimeField_WrapsAround;
+    procedure WheelSteps_OneStepPerNotch;
+    procedure WheelSteps_SumsSmallDeltas;
+    procedure WheelSteps_OppositeDeltasCancelOut;
     procedure IsValidTimeFieldText_AcceptsOnlyTwoDigitsInRange;
     procedure ApplyKeyToText_InsertsAtCaret;
     procedure ApplyKeyToText_ReplacesSelection;
@@ -61,6 +64,40 @@ begin
   AssertEquals(23, StepTimeField(0, -1, MaxHour));
   AssertEquals(59, StepTimeField(0, -1, MaxMinute));
   AssertEquals(0, StepTimeField(59, 1, MaxSecond));
+end;
+
+procedure TTimeFieldsTests.WheelSteps_OneStepPerNotch;
+var
+  Accumulated: Integer;
+begin
+  Accumulated := 0;
+  AssertEquals(1, WheelSteps(Accumulated, 120));
+  AssertEquals(-1, WheelSteps(Accumulated, -120));
+  AssertEquals(2, WheelSteps(Accumulated, 240));
+  AssertEquals('Nothing left over', 0, Accumulated);
+end;
+
+procedure TTimeFieldsTests.WheelSteps_SumsSmallDeltas;
+var
+  Accumulated: Integer;
+begin
+  Accumulated := 0;
+  AssertEquals(0, WheelSteps(Accumulated, 60));
+  AssertEquals(1, WheelSteps(Accumulated, 60));
+  AssertEquals(0, WheelSteps(Accumulated, -50));
+  AssertEquals(-1, WheelSteps(Accumulated, -100));
+  AssertEquals('The rest is kept', -30, Accumulated);
+  AssertEquals(-1, WheelSteps(Accumulated, -90));
+end;
+
+procedure TTimeFieldsTests.WheelSteps_OppositeDeltasCancelOut;
+var
+  Accumulated: Integer;
+begin
+  Accumulated := 0;
+  AssertEquals(0, WheelSteps(Accumulated, 60));
+  AssertEquals(0, WheelSteps(Accumulated, -60));
+  AssertEquals('Nothing left over', 0, Accumulated);
 end;
 
 procedure TTimeFieldsTests.IsValidTimeFieldText_AcceptsOnlyTwoDigitsInRange;

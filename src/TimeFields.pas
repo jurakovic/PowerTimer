@@ -1,12 +1,18 @@
 unit TimeFields;
 
 { Input rules of the hour, minute and second fields of the main form:
-  parsing and formatting their text and what may be typed into them. Has no
-  UI or OS dependencies so it can be unit tested on any platform. }
+  parsing and formatting their text, stepping their value and what may be
+  typed into them. Has no UI or OS dependencies so it can be unit tested on
+  any platform. }
 
 {$mode objfpc}{$H+}
 
 interface
+
+const
+  { The wheel delta of one step: one notch of a mouse wheel (WHEEL_DELTA in
+    the Windows SDK). }
+  WheelDeltaPerStep = 120;
 
 { Parses the text of a time field. Empty or non-numeric text gives 0 and
   the result is clamped to 0..AMax. }
@@ -18,6 +24,12 @@ function FormatTimeField(AValue: Integer): string;
 { Adds ADelta to AValue, wrapping around within 0..AMax
   (used by the up/down arrow keys). }
 function StepTimeField(AValue, ADelta, AMax: Integer): Integer;
+
+{ The whole steps, up positive and down negative, that the wheel has turned
+  with AWheelDelta. Precision touchpads and high-resolution wheels send less
+  than WheelDeltaPerStep at a time, so AAccumulated keeps what is left over
+  for the next call; it starts at 0. }
+function WheelSteps(var AAccumulated: Integer; AWheelDelta: Integer): Integer;
 
 { True when ACandidate may be shown in a time field while the user is
   typing: empty, or at most two digits with a value not above AMax. }
@@ -67,6 +79,14 @@ begin
   Result := (EnsureRange(AValue, 0, AMax) + ADelta) mod Range;
   if Result < 0 then
     Inc(Result, Range);
+end;
+
+function WheelSteps(var AAccumulated: Integer; AWheelDelta: Integer): Integer;
+begin
+  Inc(AAccumulated, AWheelDelta);
+  // Both towards zero, so what is left over keeps its direction
+  Result := AAccumulated div WheelDeltaPerStep;
+  AAccumulated := AAccumulated mod WheelDeltaPerStep;
 end;
 
 function IsValidTimeFieldText(const ACandidate: string; AMax: Integer): Boolean;
