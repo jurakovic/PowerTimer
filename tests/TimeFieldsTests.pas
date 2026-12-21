@@ -16,6 +16,7 @@ type
     procedure ParseTimeField_ClampsToMax;
     procedure FormatTimeField_PadsToTwoDigits;
     procedure StepTimeField_WrapsAround;
+    procedure StepTimeField_SeveralSteps;
     procedure WheelSteps_OneStepPerNotch;
     procedure WheelSteps_SumsSmallDeltas;
     procedure WheelSteps_OppositeDeltasCancelOut;
@@ -64,6 +65,13 @@ begin
   AssertEquals(23, StepTimeField(0, -1, MaxHour));
   AssertEquals(59, StepTimeField(0, -1, MaxMinute));
   AssertEquals(0, StepTimeField(59, 1, MaxSecond));
+end;
+
+procedure TTimeFieldsTests.StepTimeField_SeveralSteps;
+begin
+  AssertEquals(8, StepTimeField(5, 3, MaxHour));
+  AssertEquals(1, StepTimeField(22, 3, MaxHour));
+  AssertEquals(58, StepTimeField(1, -3, MaxMinute));
 end;
 
 procedure TTimeFieldsTests.WheelSteps_OneStepPerNotch;

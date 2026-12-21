@@ -22,7 +22,7 @@ function ParseTimeField(const AText: string; AMax: Integer): Integer;
 function FormatTimeField(AValue: Integer): string;
 
 { Adds ADelta to AValue, wrapping around within 0..AMax
-  (used by the up/down arrow keys). }
+  (used by the up/down arrow keys and the mouse wheel). }
 function StepTimeField(AValue, ADelta, AMax: Integer): Integer;
 
 { The whole steps, up positive and down negative, that the wheel has turned

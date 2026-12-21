@@ -77,6 +77,8 @@ type
     procedure TimeFieldExit(Sender: TObject);
     procedure TimeFieldKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure TimeFieldKeyPress(Sender: TObject; var Key: Char);
+    procedure TimeFieldMouseWheel(Sender: TObject; Shift: TShiftState;
+      WheelDelta: Integer; MousePos: TPoint; var Handled: Boolean);
     procedure tmrCountdownTimer(Sender: TObject);
     procedure tmrStatusTimer(Sender: TObject);
     procedure trayIconClick(Sender: TObject);
@@ -94,6 +96,8 @@ type
     FProgressSeconds: Integer;
     // Between the tray menu's OnPopup and OnClose
     FTrayMenuOpen: Boolean;
+    // What the mouse wheel has turned over the time fields short of a step
+    FWheelAccumulated: Integer;
     { The settings as loaded, or as last changed in the Options dialog.
       CurrentSettings adds the current window position. }
     FSettings: TAppSettings;
@@ -101,6 +105,7 @@ type
     function ReadTimeFields: TTimeParts;
     procedure WriteTimeFields(const AParts: TTimeParts);
     procedure ResetTimeFields;
+    procedure StepField(AEdit: TEdit; ADelta: Integer);
     procedure UpdateModeMark;
     procedure ApplySettings;
     procedure ShowOptions;
@@ -440,10 +445,19 @@ begin
   Edit.Text := FormatTimeField(ParseTimeField(Edit.Text, FieldMax(Edit)));
 end;
 
+{ Shared by the arrow keys and the mouse wheel, which also turns over a
+  field without the focus: its text isn't selected then. }
+procedure TfrmMain.StepField(AEdit: TEdit; ADelta: Integer);
+begin
+  AEdit.Text := FormatTimeField(StepTimeField(
+    ParseTimeField(AEdit.Text, FieldMax(AEdit)), ADelta, FieldMax(AEdit)));
+  if AEdit.Focused then
+    AEdit.SelectAll;
+end;
+
 procedure TfrmMain.TimeFieldKeyDown(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 var
-  Edit: TEdit;
   Delta: Integer;
 begin
   // The fields are read-only while running, but this sets their text
@@ -456,11 +470,22 @@ begin
   else
     Exit;
   end;
-  Edit := Sender as TEdit;
-  Edit.Text := FormatTimeField(StepTimeField(
-    ParseTimeField(Edit.Text, FieldMax(Edit)), Delta, FieldMax(Edit)));
-  Edit.SelectAll;
+  StepField(Sender as TEdit, Delta);
   Key := 0;
+end;
+
+procedure TfrmMain.TimeFieldMouseWheel(Sender: TObject; Shift: TShiftState;
+  WheelDelta: Integer; MousePos: TPoint; var Handled: Boolean);
+var
+  Steps: Integer;
+begin
+  Handled := True;
+  // As the arrow keys: a read-only field gets the wheel too
+  if FCountdown.Running then
+    Exit;
+  Steps := WheelSteps(FWheelAccumulated, WheelDelta);
+  if Steps <> 0 then
+    StepField(Sender as TEdit, Steps);
 end;
 
 procedure TfrmMain.TimeFieldKeyPress(Sender: TObject; var Key: Char);
