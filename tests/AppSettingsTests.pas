@@ -28,6 +28,7 @@ type
     procedure SaveAndLoad_RoundTrips;
     procedure Load_InvalidValuesFallBack;
     procedure Load_PositionNeedsBothCoordinates;
+    procedure Load_MiniPositionNeedsBothCoordinates;
   end;
 
 implementation
@@ -85,6 +86,7 @@ begin
   AssertEquals(1, S.DefaultDelayHours);
   AssertEquals(10, S.AddMinutes);
   AssertFalse(S.HasWindowPos);
+  AssertFalse(S.HasMiniPos);
 end;
 
 procedure TAppSettingsTests.Normalize_ClampsDelay;
@@ -128,6 +130,7 @@ begin
   AssertEquals(D.DefaultDelayHours, S.DefaultDelayHours);
   AssertEquals(D.AddMinutes, S.AddMinutes);
   AssertFalse(S.HasWindowPos);
+  AssertFalse(S.HasMiniPos);
 end;
 
 procedure TAppSettingsTests.SaveAndLoad_RoundTrips;
@@ -147,6 +150,9 @@ begin
   S.HasWindowPos := True;
   S.WindowLeft := -1200;
   S.WindowTop := 345;
+  S.HasMiniPos := True;
+  S.MiniLeft := -670;
+  S.MiniTop := 890;
   AssertTrue('save', SaveSettings(S, TestKey));
 
   L := LoadSettings(TestKey);
@@ -161,6 +167,9 @@ begin
   AssertTrue(L.HasWindowPos);
   AssertEquals(-1200, L.WindowLeft);
   AssertEquals(345, L.WindowTop);
+  AssertTrue(L.HasMiniPos);
+  AssertEquals(-670, L.MiniLeft);
+  AssertEquals(890, L.MiniTop);
 end;
 
 procedure TAppSettingsTests.Load_InvalidValuesFallBack;
@@ -180,6 +189,12 @@ procedure TAppSettingsTests.Load_PositionNeedsBothCoordinates;
 begin
   WriteRawInteger('positionX', 100);
   AssertFalse(LoadSettings(TestKey).HasWindowPos);
+end;
+
+procedure TAppSettingsTests.Load_MiniPositionNeedsBothCoordinates;
+begin
+  WriteRawInteger('miniPositionX', 100);
+  AssertFalse(LoadSettings(TestKey).HasMiniPos);
 end;
 
 initialization

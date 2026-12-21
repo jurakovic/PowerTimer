@@ -28,6 +28,10 @@ type
     HasWindowPos: Boolean;
     WindowLeft: Integer;
     WindowTop: Integer;
+    // Where the mini view was last
+    HasMiniPos: Boolean;
+    MiniLeft: Integer;
+    MiniTop: Integer;
   end;
 
 function DefaultSettings: TAppSettings;
@@ -51,6 +55,8 @@ const
   ValRememberWinPos = 'rememberWinPos';
   ValPositionX = 'positionX';
   ValPositionY = 'positionY';
+  ValMiniPositionX = 'miniPositionX';
+  ValMiniPositionY = 'miniPositionY';
   ValWarnZeroTime = 'warnZeroTime';
   ValWarnBeforeAction = 'warnBeforeAction';
   ValForceActions = 'forceActions';
@@ -73,6 +79,9 @@ begin
   Result.HasWindowPos := False;
   Result.WindowLeft := 0;
   Result.WindowTop := 0;
+  Result.HasMiniPos := False;
+  Result.MiniLeft := 0;
+  Result.MiniTop := 0;
 end;
 
 procedure NormalizeSettings(var ASettings: TAppSettings);
@@ -134,6 +143,9 @@ begin
       Result.WindowLeft := ReadInt(Reg, ValPositionX, 0, HasX);
       Result.WindowTop := ReadInt(Reg, ValPositionY, 0, HasY);
       Result.HasWindowPos := HasX and HasY;
+      Result.MiniLeft := ReadInt(Reg, ValMiniPositionX, 0, HasX);
+      Result.MiniTop := ReadInt(Reg, ValMiniPositionY, 0, HasY);
+      Result.HasMiniPos := HasX and HasY;
     except
       on ERegistryException do
         Result := DefaultSettings;
@@ -169,6 +181,11 @@ begin
       begin
         Reg.WriteInteger(ValPositionX, S.WindowLeft);
         Reg.WriteInteger(ValPositionY, S.WindowTop);
+      end;
+      if S.HasMiniPos then
+      begin
+        Reg.WriteInteger(ValMiniPositionX, S.MiniLeft);
+        Reg.WriteInteger(ValMiniPositionY, S.MiniTop);
       end;
       Result := True;
     except

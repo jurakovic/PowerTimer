@@ -150,6 +150,7 @@ All code is in `src/`; each form is a `.pas` unit with its `.lfm` form file.
 | `warnBeforeAction` | `WarnBeforeAction` | 1 | 0 off, else on |
 | `forceActions` | `ForceActions` | 0 | 0 off, else on |
 | `positionX`, `positionY` | `WindowLeft`, `WindowTop` | none | used only when both are there (`HasWindowPos`) |
+| `miniPositionX`, `miniPositionY` | `MiniLeft`, `MiniTop` | none | used only when both are there (`HasMiniPos`) |
 
 - `LoadSettings` starts from `DefaultSettings`. A missing key or value, or one that isn't a number, gives the default, and `NormalizeSettings` brings the values into their ranges, e.g. after the registry was edited by hand. `SaveSettings` normalizes too, and writes 0 or 1 for the switches.
 - The window position is the normal position (`RestoredLeft`, `RestoredTop`), also while minimized. It is saved every time, and used at startup only with *Remember window position* on and when the window would be on a monitor, e.g. not after a second monitor was disconnected.
@@ -181,7 +182,7 @@ The runner runs all tests and prints plain text; `--help` lists its other option
 | `CountdownTests` | Countdown and At time to the end and after it, a zero countdown, stopping, a clock set back and forward, Countdown mode ignoring the clock; the end time, also after a clock change; the warning once, not for a short countdown, never with 0, in At time mode, again after a restart; adding time in both modes; sleeping through the end in both modes, also with the warning off, waking before the end, no gap, stopping or adding time during the announcement, sleeping again |
 | `PowerActionsTests` | The stored order and out of range indexes, the list order, the names and kinds, the `shutdown.exe` arguments with and without forcing, which actions can force, the path of `shutdown.exe`, the availability of Sleep and Hibernate, the layout of `TSystemPowerCapabilities` |
 | `SystemLibrariesTests` | Paths in the system directory, loading a DLL from there, a missing DLL |
-| `AppSettingsTests` | The defaults, clamping, a missing key, saving and loading, invalid values, a position with only one coordinate; under `Software\Power Timer Tests`, which the tests delete again |
+| `AppSettingsTests` | The defaults, clamping, a missing key, saving and loading, invalid values, a position of the window or of the mini view with only one coordinate; under `Software\Power Timer Tests`, which the tests delete again |
 | `AppInfoTests` | The title with and without a version, no version resource |
 
 The tests of the system directory and of `shutdown.exe`'s path check real paths only on Windows. The forms, the tray, the taskbar, the actions themselves and anything that needs sleeping or a change of the clock are tested by hand, see [Manual tests](#manual-tests).
