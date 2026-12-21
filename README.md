@@ -62,6 +62,7 @@ Power Timer is a small Windows tool that shuts down, restarts, signs out, locks,
 
 ### Keyboard and mouse
 
+- Two typed digits move on to the next field, so typing `0130` gives 01:30.
 - Up/Down arrow keys change the focused field, and the mouse wheel the field under the mouse.
 - Enter starts the countdown and Esc stops it.
 - Alt+O opens the options and Alt+A the About box; while the countdown runs, Alt+M adds time.

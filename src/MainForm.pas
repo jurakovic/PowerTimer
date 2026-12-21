@@ -102,6 +102,7 @@ type
       CurrentSettings adds the current window position. }
     FSettings: TAppSettings;
     function FieldMax(AEdit: TEdit): Integer;
+    function NextTimeField(AEdit: TEdit): TEdit;
     function ReadTimeFields: TTimeParts;
     procedure WriteTimeFields(const AParts: TTimeParts);
     procedure ResetTimeFields;
@@ -367,6 +368,17 @@ begin
     Result := MaxSecond;
 end;
 
+{ The field after AEdit, nil after the seconds. }
+function TfrmMain.NextTimeField(AEdit: TEdit): TEdit;
+begin
+  if AEdit = edtHour then
+    Result := edtMinute
+  else if AEdit = edtMinute then
+    Result := edtSecond
+  else
+    Result := nil;
+end;
+
 function TfrmMain.ReadTimeFields: TTimeParts;
 begin
   Result := MakeTimeParts(
@@ -488,9 +500,12 @@ begin
     StepField(Sender as TEdit, Steps);
 end;
 
+{ Only digits that fit are typed. The digit that completes the hours or the
+  minutes moves on to the next field, so typing 0130 gives 01:30. }
 procedure TfrmMain.TimeFieldKeyPress(Sender: TObject; var Key: Char);
 var
-  Edit: TEdit;
+  Edit, NextEdit: TEdit;
+  NewText: string;
 begin
   if FCountdown.Running then
   begin
@@ -500,10 +515,20 @@ begin
   Edit := Sender as TEdit;
   if Key in ['0'..'9'] then
   begin
-    if not IsValidTimeFieldText(
-      ApplyKeyToText(Edit.Text, Edit.SelStart, Edit.SelLength, Key),
-      FieldMax(Edit)) then
+    NewText := ApplyKeyToText(Edit.Text, Edit.SelStart, Edit.SelLength, Key);
+    NextEdit := NextTimeField(Edit);
+    if not IsValidTimeFieldText(NewText, FieldMax(Edit)) then
+      Key := #0
+    else if (NextEdit <> nil) and CompletesTimeField(Edit.Text,
+      Edit.SelStart, Edit.SelLength, Key, FieldMax(Edit)) then
+    begin
+      // The edit inserts the key only after this event, so the digit is put
+      // in here, before the focus moves on
+      Edit.Text := NewText;
       Key := #0;
+      NextEdit.SetFocus;
+      NextEdit.SelectAll;
+    end;
   end
   else if Key >= ' ' then
     Key := #0; // only digits; backspace and Ctrl shortcuts pass through
