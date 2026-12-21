@@ -22,7 +22,7 @@ Power Timer is a small Windows tool that shuts down, restarts, signs out, locks,
 - **Six actions.** Shut down, Restart, Sign out, Lock, Sleep and Hibernate, with a check on *Start* that Sleep and Hibernate are available.
 - **A warning a minute before.** It counts down the last seconds above all other windows, with *Cancel* and *+10 min*.
 - **No surprise after sleep.** When the computer slept through the time of the action, the action is announced on waking and runs a minute later.
-- **The time left at a glance** in the window title, on the taskbar button and in the tray.
+- **The time left at a glance** in the window title, on the taskbar button and in the tray, or in a small strip above all other windows.
 
 ## Screenshot
 
@@ -48,6 +48,7 @@ Power Timer is a small Windows tool that shuts down, restarts, signs out, locks,
 - The window title shows the time left first, e.g. *01:12:30 - Shut down - Power Timer*, so the taskbar button and Alt+Tab show it too, also when the window isn't minimized to the tray.
 - The taskbar button fills up with a green bar as the time passes.
 - *+10 min* in the status bar (Alt+M), in place of *Options* and *About*, adds time: the minutes set in the options, 10 by default.
+- *Mini view* in the status bar (Alt+V) swaps the window for a small strip above all other windows, e.g. *Shut down in 00:42:17*, with *+10 min*, *Stop* and *↗*, which brings the window back, as the end of the countdown does. Drag the strip by its background or its text; it opens where it was last.
 
 ### System tray
 
@@ -65,7 +66,7 @@ Power Timer is a small Windows tool that shuts down, restarts, signs out, locks,
 - Two typed digits move on to the next field, so typing `0130` gives 01:30.
 - Up/Down arrow keys change the focused field, and the mouse wheel the field under the mouse.
 - Enter starts the countdown and Esc stops it.
-- Alt+O opens the options and Alt+A the About box; while the countdown runs, Alt+M adds time.
+- Alt+O opens the options and Alt+A the About box; while the countdown runs, Alt+M adds time and Alt+V opens the mini view.
 
 ### Options
 

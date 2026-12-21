@@ -256,6 +256,23 @@ object frmMain: TfrmMain
       Visible = False
       OnClick = lblAddTimeClick
     end
+    object lblMini: TLabel
+      Cursor = crHandPoint
+      Left = 424
+      Height = 26
+      Top = 2
+      Width = 56
+      Align = alRight
+      BorderSpacing.Right = 12
+      Caption = 'Mini &view'
+      Font.Color = clHotLight
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      Layout = tlCenter
+      ParentFont = False
+      Visible = False
+      OnClick = lblMiniClick
+    end
     object lblAbout: TLabel
       Cursor = crHandPoint
       Left = 504
@@ -384,6 +401,12 @@ object frmMain: TfrmMain
       Enabled = False
       OnExecute = actAddTimeExecute
       ShortCut = 32845
+    end
+    object actMini: TAction
+      Caption = 'Mini &view'
+      Enabled = False
+      OnExecute = actMiniExecute
+      ShortCut = 32854
     end
   end
 end
