@@ -16,6 +16,7 @@ uses
   AboutForm,
   OptionsForm,
   WarningForm,
+  MiniForm,
   AccessKeyLabel,
   AppInfo,
   TimerLogic,
