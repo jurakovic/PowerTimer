@@ -60,9 +60,10 @@ Power Timer is a small Windows tool that shuts down, restarts, signs out, locks,
 - There is no warning for a countdown of a minute or less, and it can be turned off in the options.
 - When the computer was asleep or hibernating at the time the action was to run, the action doesn't run on waking without notice: the warning announces it, saying that the time passed while the computer was asleep, and it runs a minute after waking, also when the warning a minute before is turned off.
 
-### Keyboard
+### Keyboard and mouse
 
-- Up/Down arrow keys change the focused field.
+- Two typed digits move on to the next field, so typing `0130` gives 01:30.
+- Up/Down arrow keys change the focused field, and the mouse wheel the field under the mouse.
 - Enter starts the countdown and Esc stops it.
 - Alt+O opens the options and Alt+A the About box; while the countdown runs, Alt+M adds time.
 
