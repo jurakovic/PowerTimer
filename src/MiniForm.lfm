@@ -1,0 +1,91 @@
+object frmMini: TfrmMini
+  Left = 400
+  Height = 36
+  Top = 300
+  Width = 330
+  BorderIcons = []
+  BorderStyle = bsNone
+  Caption = 'Power Timer'
+  ClientHeight = 36
+  ClientWidth = 330
+  Color = clWindow
+  DesignTimePPI = 96
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  FormStyle = fsSystemStayOnTop
+  ShowInTaskBar = stNever
+  OnClose = FormClose
+  OnCreate = FormCreate
+  OnMouseDown = DragMouseDown
+  OnPaint = FormPaint
+  OnShow = FormShow
+  LCLVersion = '4.8.0.0'
+  object lblAction: TLabel
+    AnchorSideTop.Control = Owner
+    AnchorSideTop.Side = asrCenter
+    Left = 12
+    Height = 15
+    Top = 10
+    Width = 72
+    Caption = 'Shut down in'
+    OnMouseDown = DragMouseDown
+  end
+  object lblTime: TLabel
+    AnchorSideLeft.Control = lblAction
+    AnchorSideLeft.Side = asrBottom
+    AnchorSideTop.Control = Owner
+    AnchorSideTop.Side = asrCenter
+    Left = 88
+    Height = 15
+    Top = 10
+    Width = 52
+    BorderSpacing.Left = 4
+    Caption = '00:42:17'
+    Font.Height = -12
+    Font.Name = 'Segoe UI'
+    Font.Style = [fsBold]
+    ParentFont = False
+    OnMouseDown = DragMouseDown
+  end
+  object btnAdd: TButton
+    Left = 170
+    Height = 24
+    Top = 6
+    Width = 64
+    Caption = '+10 min'
+    OnClick = btnAddClick
+    TabOrder = 0
+  end
+  object btnStop: TButton
+    Left = 240
+    Height = 24
+    Top = 6
+    Width = 50
+    Caption = 'Stop'
+    OnClick = btnStopClick
+    TabOrder = 1
+  end
+  object btnRestore: TButton
+    Left = 296
+    Height = 24
+    Hint = 'Show the full window'
+    Top = 6
+    Width = 28
+    Caption = '↗'
+    Font.Height = -12
+    Font.Name = 'Segoe UI Symbol'
+    OnClick = btnRestoreClick
+    ParentFont = False
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 2
+  end
+  object pnlFocusHolder: TPanel
+    Left = 0
+    Height = 0
+    Top = 0
+    Width = 0
+    BevelOuter = bvNone
+    TabOrder = 3
+  end
+end

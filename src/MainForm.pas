@@ -10,7 +10,8 @@ uses
   // After StdCtrls: the labels underline their access keys only while Alt
   // is held
   AccessKeyLabel,
-  TimerLogic, PowerActions, AppSettings, Countdown, WarningForm;
+  TimerLogic, PowerActions, AppSettings, Countdown, WarningForm,
+  MiniForm;
 
 type
 
@@ -19,6 +20,7 @@ type
   TfrmMain = class(TForm)
     actAbout: TAction;
     actAddTime: TAction;
+    actMini: TAction;
     actOptions: TAction;
     alMain: TActionList;
     btnCountdown: TSpeedButton;
@@ -34,6 +36,7 @@ type
     lblColon1: TLabel;
     lblColon2: TLabel;
     lblHours: TLabel;
+    lblMini: TLabel;
     lblMinutes: TLabel;
     lblOptions: TLabel;
     lblSeconds: TLabel;
@@ -55,6 +58,7 @@ type
     trayIcon: TTrayIcon;
     procedure actAboutExecute(Sender: TObject);
     procedure actAddTimeExecute(Sender: TObject);
+    procedure actMiniExecute(Sender: TObject);
     procedure actOptionsExecute(Sender: TObject);
     procedure btnStartClick(Sender: TObject);
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
@@ -66,6 +70,7 @@ type
     procedure FormWindowStateChange(Sender: TObject);
     procedure lblAboutClick(Sender: TObject);
     procedure lblAddTimeClick(Sender: TObject);
+    procedure lblMiniClick(Sender: TObject);
     procedure miAddTimeClick(Sender: TObject);
     procedure lblOptionsClick(Sender: TObject);
     procedure miCloseClick(Sender: TObject);
@@ -89,6 +94,8 @@ type
     FCountdown: TCountdown;
     // Created when the countdown first warns
     FWarning: TfrmWarning;
+    // Created when the mini view is first opened
+    FMini: TfrmMini;
     { The countdown's length for the progress on the taskbar button: the
       seconds left when it started, plus the time added since. }
     FTotalSeconds: Integer;
@@ -98,8 +105,10 @@ type
     FTrayMenuOpen: Boolean;
     // What the mouse wheel has turned over the time fields short of a step
     FWheelAccumulated: Integer;
-    { The settings as loaded, or as last changed in the Options dialog.
-      CurrentSettings adds the current window position. }
+    { The settings as loaded, or as last changed in the Options dialog, with
+      the position the mini view had when it was last hidden. CurrentSettings
+      adds the current position of the window and, while it shows, of the mini
+      view. }
     FSettings: TAppSettings;
     function FieldMax(AEdit: TEdit): Integer;
     function NextTimeField(AEdit: TEdit): TEdit;
@@ -132,8 +141,15 @@ type
     procedure SetTrayHint(const AHint: string);
     procedure SetTrayTimeLeft(ASeconds: Integer);
     procedure SetWindowTitle(const ATitle: string);
+    function MiniShown: Boolean;
+    procedure PlaceMini;
+    procedure StoreMiniPosition(var ASettings: TAppSettings);
+    procedure MiniAddTime(Sender: TObject);
+    procedure MiniStopCountdown(Sender: TObject);
+    procedure MiniRestore(Sender: TObject);
     procedure HideToTray;
-    procedure RestoreFromTray;
+    procedure HideWindow;
+    procedure RestoreWindow;
   end;
 
 var
@@ -145,6 +161,11 @@ uses
   AppInfo, AboutForm, OptionsForm, TimeFields, TaskbarProgress;
 
 {$R *.lfm}
+
+const
+  { How far the mini view is from the edges of the screen until it is
+    dragged, at 96 DPI }
+  MiniMargin = 12;
 
 resourcestring
   rsStart = 'Start';
@@ -272,17 +293,19 @@ begin
     MessageDlg(AppTitle, rsSaveSettingsFailed, mtError, [mbOK], 0);
 end;
 
+{ A stored position is only used if the form would be on a monitor there,
+  e.g. not after a second monitor was disconnected. }
+function IsOnMonitor(AForm: TForm; ALeft, ATop: Integer): Boolean;
+begin
+  Result := Screen.MonitorFromRect(Rect(ALeft, ATop, ALeft + AForm.Width,
+    ATop + AForm.Height), mdNull) <> nil;
+end;
+
 procedure TfrmMain.RestoreWindowPosition(const ASettings: TAppSettings);
-var
-  Bounds: TRect;
 begin
   if not (ASettings.RememberWindowPos and ASettings.HasWindowPos) then
     Exit;
-  // Only use the stored position if the window would be on a monitor,
-  // e.g. not after a second monitor was disconnected.
-  Bounds := Rect(ASettings.WindowLeft, ASettings.WindowTop,
-    ASettings.WindowLeft + Width, ASettings.WindowTop + Height);
-  if Screen.MonitorFromRect(Bounds, mdNull) = nil then
+  if not IsOnMonitor(Self, ASettings.WindowLeft, ASettings.WindowTop) then
     Exit;
   Position := poDesigned;
   Left := ASettings.WindowLeft;
@@ -297,6 +320,7 @@ begin
   Result.HasWindowPos := True;
   Result.WindowLeft := RestoredLeft;
   Result.WindowTop := RestoredTop;
+  StoreMiniPosition(Result);
 end;
 
 procedure TfrmMain.SaveCurrentSettings;
@@ -325,7 +349,7 @@ end;
 
 { The links in the status bar are labels: they can't take the keyboard
   focus, so their actions give them the shortcuts Alt+O, Alt+A and, while
-  a countdown runs, Alt+M. }
+  a countdown runs, Alt+M and Alt+V. }
 procedure TfrmMain.lblOptionsClick(Sender: TObject);
 begin
   actOptions.Execute;
@@ -339,6 +363,11 @@ end;
 procedure TfrmMain.lblAddTimeClick(Sender: TObject);
 begin
   actAddTime.Execute;
+end;
+
+procedure TfrmMain.lblMiniClick(Sender: TObject);
+begin
+  actMini.Execute;
 end;
 
 procedure TfrmMain.actAddTimeExecute(Sender: TObject);
@@ -558,12 +587,14 @@ begin
   cbAction.Enabled := AEnabled;
   actOptions.Enabled := AEnabled;
   actAbout.Enabled := AEnabled;
-  // While running, the link that adds time takes the place of Options and
-  // About in the status bar
+  // While running, the links that add time and open the mini view take the
+  // place of Options and About in the status bar
   lblOptions.Visible := AEnabled;
   lblAbout.Visible := AEnabled;
   actAddTime.Enabled := not AEnabled;
   lblAddTime.Visible := not AEnabled;
+  actMini.Enabled := not AEnabled;
+  lblMini.Visible := not AEnabled;
   UpdateModeMark;
 end;
 
@@ -651,6 +682,9 @@ begin
     ClearTaskbarProgress(Handle);
     UpdateIdleStatus;
     tmrStatus.Enabled := True;
+    // Without the countdown, the strip has nothing to show
+    if MiniShown then
+      RestoreWindow;
   end;
 end;
 
@@ -701,9 +735,12 @@ begin
     miAddTime.Caption := Format(rsAddTimeMenu, [FSettings.AddMinutes]);
   if FWarning <> nil then
     FWarning.SetPostponeMinutes(FSettings.AddMinutes);
+  if FMini <> nil then
+    FMini.SetAddMinutes(FSettings.AddMinutes);
 end;
 
-{ From the status bar's link and the tray menu, as from the warning. }
+{ From the status bar's link, the tray menu and the mini view, as from the
+  warning. }
 procedure TfrmMain.AddTime;
 begin
   if FCountdown.Running then
@@ -762,6 +799,8 @@ begin
   if (FWarning <> nil) and FWarning.Visible then
     FWarning.ShowWarning(PowerActionName(FCountdown.Action), Seconds,
       WarningDetail);
+  if MiniShown then
+    FMini.ShowTime(PowerActionName(FCountdown.Action), Seconds);
 end;
 
 { Before Start: when the action would run if started now in Countdown mode,
@@ -880,6 +919,89 @@ begin
   FTrayMenuOpen := False;
 end;
 
+function TfrmMain.MiniShown: Boolean;
+begin
+  Result := (FMini <> nil) and FMini.Visible;
+end;
+
+{ Where the strip was last or, the first time or when that is on no monitor
+  any more, at the bottom right of the work area of the main window's
+  monitor. }
+procedure TfrmMain.PlaceMini;
+var
+  MainMonitor: TMonitor;
+  Area: TRect;
+  PPI: Integer;
+begin
+  if FSettings.HasMiniPos
+    and IsOnMonitor(FMini, FSettings.MiniLeft, FSettings.MiniTop) then
+  begin
+    FMini.Left := FSettings.MiniLeft;
+    FMini.Top := FSettings.MiniTop;
+    Exit;
+  end;
+  MainMonitor := Screen.MonitorFromWindow(Handle);
+  Area := MainMonitor.WorkareaRect;
+  // The strip gets the size it has with that monitor's DPI only when it
+  // shows there
+  PPI := MainMonitor.PixelsPerInch;
+  FMini.Left := Area.Right - MulDiv(MiniMargin, PPI, 96)
+    - MulDiv(FMini.Width, PPI, FMini.PixelsPerInch);
+  FMini.Top := Area.Bottom - MulDiv(MiniMargin, PPI, 96)
+    - MulDiv(FMini.Height, PPI, FMini.PixelsPerInch);
+end;
+
+{ Only while the strip shows: once it is hidden, its position is in
+  FSettings. }
+procedure TfrmMain.StoreMiniPosition(var ASettings: TAppSettings);
+begin
+  if not MiniShown then
+    Exit;
+  ASettings.HasMiniPos := True;
+  ASettings.MiniLeft := FMini.Left;
+  ASettings.MiniTop := FMini.Top;
+end;
+
+{ Swaps the main window for the strip; RestoreWindow swaps them back. The
+  tray icon stays when it is there: Alt+V also works in the warning, while
+  the main window is in the tray. }
+procedure TfrmMain.actMiniExecute(Sender: TObject);
+begin
+  // Alt+V also works in the strip itself
+  if not FCountdown.Running or MiniShown then
+    Exit;
+  if FMini = nil then
+  begin
+    FMini := TfrmMini.Create(Self);
+    FMini.OnAddTime := @MiniAddTime;
+    FMini.OnStopCountdown := @MiniStopCountdown;
+    FMini.OnRestore := @MiniRestore;
+    UpdateAddTimeCaptions;
+  end;
+  FMini.ShowTime(PowerActionName(FCountdown.Action),
+    FCountdown.RemainingSeconds(Now, GetTickCount64));
+  PlaceMini;
+  // First, so that Windows doesn't activate another program's window when
+  // the main window hides
+  FMini.Show;
+  HideWindow;
+end;
+
+procedure TfrmMain.MiniAddTime(Sender: TObject);
+begin
+  AddTime;
+end;
+
+procedure TfrmMain.MiniStopCountdown(Sender: TObject);
+begin
+  FCountdown.Stop;
+end;
+
+procedure TfrmMain.MiniRestore(Sender: TObject);
+begin
+  RestoreWindow;
+end;
+
 procedure TfrmMain.FormWindowStateChange(Sender: TObject);
 begin
   if (WindowState = wsMinimized) and FSettings.MinimizeToTray then
@@ -889,31 +1011,42 @@ end;
 procedure TfrmMain.HideToTray;
 begin
   trayIcon.Show;
+  HideWindow;
+end;
+
+procedure TfrmMain.HideWindow;
+begin
   // Hide the restored window rather than keeping a hidden minimized one,
   // so it reappears at its normal position.
   WindowState := wsNormal;
   Hide;
 end;
 
-procedure TfrmMain.RestoreFromTray;
+{ From the tray and from the mini view. The strip is hidden only here, so
+  the program is never left without a window. }
+procedure TfrmMain.RestoreWindow;
 begin
   Show;
   WindowState := wsNormal;
   Application.BringToFront;
   trayIcon.Hide;
+  StoreMiniPosition(FSettings);
+  if FMini <> nil then
+    FMini.Hide;
 end;
 
 procedure TfrmMain.trayIconClick(Sender: TObject);
 begin
-  RestoreFromTray;
+  RestoreWindow;
 end;
 
 procedure TfrmMain.miShowClick(Sender: TObject);
 begin
-  RestoreFromTray;
+  RestoreWindow;
 end;
 
-{ As Stop in the window: the window stays in the tray. }
+{ As Stop in the window: the window stays in the tray, unless the mini view
+  shows. }
 procedure TfrmMain.miStopClick(Sender: TObject);
 begin
   if FCountdown.Running then
