@@ -91,6 +91,10 @@ function FormatDelayHours(AHours: Integer): string;
   to 23, so a 24 hour delay is shown as 23:59:59. }
 function DefaultCountdown(ADelayHours: Integer): TTimeParts;
 
+{ The clock time AMinutes after ANow, with its seconds, e.g. 23:45:13 for
+  60 at 22:45:13. After midnight it is a time of the next day. }
+function ClockTimeAfter(ANow: TDateTime; AMinutes: Integer): TTimeParts;
+
 { Initial clock time: the current time moved forward by the delay. }
 function DefaultClockTime(ANow: TDateTime; ADelayHours: Integer): TTimeParts;
 
@@ -262,12 +266,17 @@ begin
     Result := MakeTimeParts(ADelayHours, 0, 0);
 end;
 
-function DefaultClockTime(ANow: TDateTime; ADelayHours: Integer): TTimeParts;
+function ClockTimeAfter(ANow: TDateTime; AMinutes: Integer): TTimeParts;
 var
   H, M, S, MS: Word;
 begin
-  DecodeTime(IncHour(ANow, ClampDelayHours(ADelayHours)), H, M, S, MS);
+  DecodeTime(IncMinute(ANow, AMinutes), H, M, S, MS);
   Result := MakeTimeParts(H, M, S);
+end;
+
+function DefaultClockTime(ANow: TDateTime; ADelayHours: Integer): TTimeParts;
+begin
+  Result := ClockTimeAfter(ANow, ClampDelayHours(ADelayHours) * MinsPerHour);
 end;
 
 function FormatRemaining(ATotalSeconds: Integer): string;

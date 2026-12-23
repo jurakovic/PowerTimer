@@ -24,6 +24,11 @@ type
     actOptions: TAction;
     alMain: TActionList;
     btnCountdown: TSpeedButton;
+    btnPreset15m: TSpeedButton;
+    btnPreset1h: TSpeedButton;
+    btnPreset2h: TSpeedButton;
+    btnPreset30m: TSpeedButton;
+    btnPreset4h: TSpeedButton;
     btnSetTime: TSpeedButton;
     bvlStatus: TBevel;
     btnStart: TButton;
@@ -50,6 +55,7 @@ type
     miTimeLeft: TMenuItem;
     pmTray: TPopupMenu;
     pnlFocusHolder: TPanel;
+    pnlPresets: TPanel;
     pnlStatus: TPanel;
     shpModeFrame: TShape;
     shpModeMark: TShape;
@@ -79,6 +85,7 @@ type
     procedure pmTrayClose(Sender: TObject);
     procedure pmTrayPopup(Sender: TObject);
     procedure ModeButtonClick(Sender: TObject);
+    procedure PresetClick(Sender: TObject);
     procedure TimeFieldExit(Sender: TObject);
     procedure TimeFieldKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure TimeFieldKeyPress(Sender: TObject; var Key: Char);
@@ -117,6 +124,7 @@ type
     procedure ResetTimeFields;
     procedure StepField(AEdit: TEdit; ADelta: Integer);
     procedure UpdateModeMark;
+    procedure MarkPreset(const AEntered: TTimeParts);
     procedure ApplySettings;
     procedure ShowOptions;
     procedure RestoreWindowPosition(const ASettings: TAppSettings);
@@ -475,6 +483,41 @@ begin
   UpdateIdleStatus;
 end;
 
+{ A preset only fills the time fields: with its duration or, in At time
+  mode, with the time that long from now. Its minutes are its Tag. }
+procedure TfrmMain.PresetClick(Sender: TObject);
+var
+  Minutes: Integer;
+begin
+  Minutes := (Sender as TSpeedButton).Tag;
+  if FClockMode then
+    WriteTimeFields(ClockTimeAfter(Now, Minutes))
+  else
+    WriteTimeFields(SecondsToTimeParts(Minutes * SecondsPerMinute));
+  // The button doesn't take the focus. In a time field that has it, the
+  // caret would be left before two digits, where typing does nothing.
+  if ActiveControl is TEdit then
+    TEdit(ActiveControl).SelectAll;
+  UpdateIdleStatus;
+end;
+
+{ In Countdown mode the preset whose duration the time fields show is
+  pressed, however it got there. In At time mode none is: the clock moves
+  on, so the fields wouldn't match for long. A click has already pressed or
+  released its button by itself, which this corrects. }
+procedure TfrmMain.MarkPreset(const AEntered: TTimeParts);
+var
+  I: Integer;
+  Preset: TSpeedButton;
+begin
+  for I := 0 to pnlPresets.ControlCount - 1 do
+  begin
+    Preset := pnlPresets.Controls[I] as TSpeedButton;
+    Preset.Down := not FClockMode
+      and (TimePartsToSeconds(AEntered) = Preset.Tag * SecondsPerMinute);
+  end;
+end;
+
 procedure TfrmMain.TimeFieldExit(Sender: TObject);
 var
   Edit: TEdit;
@@ -584,6 +627,13 @@ begin
   edtMinute.TabStop := AEnabled;
   edtSecond.ReadOnly := not AEnabled;
   edtSecond.TabStop := AEnabled;
+  pnlPresets.Enabled := AEnabled;
+  // A disabled speed button greys its caption by itself only when its font
+  // is exactly the system font
+  if AEnabled then
+    pnlPresets.Font.Color := clBtnText
+  else
+    pnlPresets.Font.Color := clGrayText;
   cbAction.Enabled := AEnabled;
   actOptions.Enabled := AEnabled;
   actAbout.Enabled := AEnabled;
@@ -807,7 +857,7 @@ end;
   or when it runs in At time mode, which says "tomorrow" once the entered
   time has passed today, so a typo such as 14:00 for 15:00 shows. The time
   is in the user's short time format; At time mode adds the seconds when
-  they aren't zero. }
+  they aren't zero. Also marks the preset that matches the fields. }
 procedure TfrmMain.UpdateIdleStatus;
 var
   Entered: TTimeParts;
@@ -815,6 +865,7 @@ var
   Seconds: Integer;
 begin
   Entered := ReadTimeFields;
+  MarkPreset(Entered);
   NowTime := Now;
   if FClockMode then
   begin
@@ -842,7 +893,7 @@ begin
 end;
 
 { While idle, the status text follows typing, the mode, the action and the
-  clock. }
+  clock, and the marked preset follows typing. }
 procedure TfrmMain.tmrStatusTimer(Sender: TObject);
 begin
   UpdateIdleStatus;

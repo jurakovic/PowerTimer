@@ -31,6 +31,7 @@ type
     procedure ClampAddMinutes_Limits;
     procedure FormatDelayHours_ShowsTheUnit;
     procedure DefaultCountdown_UsesDelay;
+    procedure ClockTimeAfter_AddsMinutes;
     procedure DefaultClockTime_AddsDelay;
     procedure FormatRemaining_Formats;
     procedure FormatSecondsLeft_Formats;
@@ -211,6 +212,17 @@ begin
   CheckParts(MakeTimeParts(23, 0, 0), DefaultCountdown(23));
   CheckParts(MakeTimeParts(23, 59, 59), DefaultCountdown(24));
   CheckParts(MakeTimeParts(1, 0, 0), DefaultCountdown(0));
+end;
+
+procedure TTimerLogicTests.ClockTimeAfter_AddsMinutes;
+var
+  NowValue: TDateTime;
+begin
+  NowValue := EncodeDateTime(2024, 3, 1, 22, 45, 13, 0);
+  CheckParts(MakeTimeParts(23, 0, 13), ClockTimeAfter(NowValue, 15));
+  CheckParts(MakeTimeParts(2, 45, 13), ClockTimeAfter(NowValue, 240));
+  NowValue := EncodeDateTime(2024, 3, 1, 23, 30, 0, 0);
+  CheckParts(MakeTimeParts(0, 30, 0), ClockTimeAfter(NowValue, 60));
 end;
 
 procedure TTimerLogicTests.DefaultClockTime_AddsDelay;
