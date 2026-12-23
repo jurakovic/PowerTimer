@@ -34,6 +34,7 @@ Power Timer is a small Windows tool that shuts down, restarts, signs out, locks,
 
 - **Countdown** runs the action after the entered hours, minutes and seconds.
 - **At time** runs the action when the clock shows the entered time, tomorrow if that time has already passed today, also if the clock is changed meanwhile, e.g. to or from daylight saving time.
+- One click on *15 min*, *30 min*, *1 h*, *2 h* or *4 h* fills the time fields: in *Countdown* mode with that duration, in *At time* mode with the time that long from now. In *Countdown* mode the button that matches the fields is shown pressed.
 - The status bar shows when the action will run: in *Countdown* mode if started now, in *At time* mode with *tomorrow* if the entered time has already passed today, and while it waits the end time and the time left.
 - While it waits, *Countdown* mode counts down in the fields, and *At time* mode keeps showing the time the action runs at: the entered time, or later after adding time or after sleep.
 

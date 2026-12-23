@@ -1,12 +1,12 @@
 object frmMain: TfrmMain
   Left = 300
-  Height = 112
+  Height = 146
   Top = 200
   Width = 546
   BorderIcons = [biSystemMenu, biMinimize]
   BorderStyle = bsSingle
   Caption = 'Power Timer'
-  ClientHeight = 112
+  ClientHeight = 146
   ClientWidth = 546
   DesignTimePPI = 96
   Font.Height = -12
@@ -221,10 +221,75 @@ object frmMain: TfrmMain
     ParentFont = False
     TabOrder = 4
   end
+  object pnlPresets: TPanel
+    Left = 0
+    Height = 34
+    Top = 84
+    Width = 546
+    BevelOuter = bvNone
+    ClientHeight = 34
+    ClientWidth = 546
+    TabOrder = 5
+    object btnPreset15m: TSpeedButton
+      Tag = 15
+      Left = 8
+      Height = 26
+      Top = 2
+      Width = 102
+      AllowAllUp = True
+      Caption = '15 min'
+      GroupIndex = 2
+      OnClick = PresetClick
+    end
+    object btnPreset30m: TSpeedButton
+      Tag = 30
+      Left = 115
+      Height = 26
+      Top = 2
+      Width = 102
+      AllowAllUp = True
+      Caption = '30 min'
+      GroupIndex = 2
+      OnClick = PresetClick
+    end
+    object btnPreset1h: TSpeedButton
+      Tag = 60
+      Left = 222
+      Height = 26
+      Top = 2
+      Width = 102
+      AllowAllUp = True
+      Caption = '1 h'
+      GroupIndex = 2
+      OnClick = PresetClick
+    end
+    object btnPreset2h: TSpeedButton
+      Tag = 120
+      Left = 329
+      Height = 26
+      Top = 2
+      Width = 102
+      AllowAllUp = True
+      Caption = '2 h'
+      GroupIndex = 2
+      OnClick = PresetClick
+    end
+    object btnPreset4h: TSpeedButton
+      Tag = 240
+      Left = 436
+      Height = 26
+      Top = 2
+      Width = 102
+      AllowAllUp = True
+      Caption = '4 h'
+      GroupIndex = 2
+      OnClick = PresetClick
+    end
+  end
   object pnlStatus: TPanel
     Left = 0
     Height = 28
-    Top = 84
+    Top = 118
     Width = 546
     Align = alBottom
     BevelOuter = bvNone
